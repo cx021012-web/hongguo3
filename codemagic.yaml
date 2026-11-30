@@ -11,9 +11,14 @@ workflows:
         script: flutter pub get
       - name: Generate iOS project
         script: flutter create --platforms=ios .
-      - name: Build unsigned IPA
+      - name: Disable code signing
         script: |
-          flutter build ios --release --no-codesign
+          cd ios
+          /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.hongguo.manju.super" Runner/Info.plist
+          xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" PROVISIONING_PROFILE_SPECIFIER=""
+          cd ..
+      - name: Package IPA
+        script: |
           cd build/ios/iphoneos
           mkdir -p Payload
           cp -r Runner.app Payload/
