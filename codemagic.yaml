@@ -12,6 +12,12 @@ workflows:
       - name: Generate iOS project
         script: flutter create --platforms=ios .
       - name: Build IPA
-        script: flutter build ipa --release --export-method development
+        script: |
+          flutter build ios --release --no-codesign
+          mkdir -p build/ios/ipa
+          cd build/ios/iphoneos
+          mkdir -p Payload
+          cp -r Runner.app Payload/
+          zip -r ../ipa/Runner.ipa Payload
     artifacts:
       - build/ios/ipa/*.ipa
