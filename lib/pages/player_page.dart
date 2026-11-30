@@ -95,17 +95,19 @@ class _PlayerPageState extends State<PlayerPage> {
       shaderPath = await _copyShaderToTemp('Anime4K_Upscale_CNN_x2_VL.glsl');
     }
 
+    final native = _player.platform as dynamic;
+
     if (mode == 0 || shaderPath == null) {
-      await _player.setProperty('glsl-shaders', '');
+      await native.setProperty('glsl-shaders', '');
     } else {
-      await _player.setProperty('glsl-shaders', shaderPath);
+      await native.setProperty('glsl-shaders', shaderPath);
     }
 
     // 额外优化：强制硬件解码 + 更大缓冲
-    await _player.setProperty('hwdec', 'auto-safe');
-    await _player.setProperty('cache', 'yes');
-    await _player.setProperty('demuxer-max-bytes', '150M');
-    await _player.setProperty('demuxer-readahead-secs', '${appState.bufferSize}');
+    await native.setProperty('hwdec', 'auto-safe');
+    await native.setProperty('cache', 'yes');
+    await native.setProperty('demuxer-max-bytes', '150M');
+    await native.setProperty('demuxer-readahead-secs', '${appState.bufferSize}');
   }
 
   Future<String?> _copyShaderToTemp(String filename) async {
@@ -197,11 +199,9 @@ class _PlayerPageState extends State<PlayerPage> {
                         width: double.infinity,
                         padding: const EdgeInsets.all(8),
                         color: Colors.black87,
-                        child: Text(
-                          appState.superResMode == 1
-                              ? '已启用 Anime4K 效率档：实时强化人物线条、去模糊、背景细节提升（低性能开销）'
-                              : '已启用 Anime4K 质量档：更强超分辨率重构，适合高性能设备',
-                          style: const TextStyle(fontSize: 12, color: Colors.white70),
+                        child: const Text(
+                          '超分已启用',
+                          style: TextStyle(fontSize: 12, color: Colors.white70),
                           textAlign: TextAlign.center,
                         ),
                       ),
