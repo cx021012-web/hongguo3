@@ -7,23 +7,22 @@ workflows:
       flutter: stable
       xcode: latest
     scripts:
-      - name: Get Flutter packages
-        script: flutter pub get
-      - name: Generate iOS project
-        script: flutter create --platforms=ios .
-      - name: Configure and build unsigned
+      - name: Setup and build
         script: |
-          # 强制关闭签名
-          sed -i '' 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/' ios/Runner.xcodeproj/project.pbxproj
-          sed -i '' 's/DEVELOPMENT_TEAM = .*;/DEVELOPMENT_TEAM = "";/' ios/Runner.xcodeproj/project.pbxproj
+          flutter pub get
+          flutter create --platforms=ios .
+          # 强制修改项目配置，彻底关闭签名
+          sed -i '' 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/g' ios/Runner.xcodeproj/project.pbxproj
+          sed -i '' 's/DEVELOPMENT_TEAM = "[^"]*";/DEVELOPMENT_TEAM = "";/g' ios/Runner.xcodeproj/project.pbxproj
+          sed -i '' 's/PROVISIONING_PROFILE_SPECIFIER = "[^"]*";/PROVISIONING_PROFILE_SPECIFIER = "";/g' ios/Runner.xcodeproj/project.pbxproj
           # 构建
           flutter build ios --release --no-codesign
-          # 打包 IPA
+          # 打包
           cd build/ios/iphoneos
           mkdir -p Payload
           cp -r Runner.app Payload/
-          zip -qr hongguo.ipa Payload
+          zip -qr app.ipa Payload
           mkdir -p ../ipa
-          mv hongguo.ipa ../ipa/
+          mv app.ipa ../ipa/
     artifacts:
       - build/ios/ipa/*.ipa
