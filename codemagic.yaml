@@ -7,22 +7,28 @@ workflows:
       flutter: stable
       xcode: latest
     scripts:
-      - name: Setup and build
+      - name: Setup and build unsigned IPA
         script: |
           flutter pub get
           flutter create --platforms=ios .
-          # 强制修改项目配置，彻底关闭签名
-          sed -i '' 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/g' ios/Runner.xcodeproj/project.pbxproj
-          sed -i '' 's/DEVELOPMENT_TEAM = "[^"]*";/DEVELOPMENT_TEAM = "";/g' ios/Runner.xcodeproj/project.pbxproj
-          sed -i '' 's/PROVISIONING_PROFILE_SPECIFIER = "[^"]*";/PROVISIONING_PROFILE_SPECIFIER = "";/g' ios/Runner.xcodeproj/project.pbxproj
-          # 构建
-          flutter build ios --release --no-codesign
+          cd ios
+          pod install
+          xcodebuild -workspace Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath ../build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER=""
+          cd ..
           # 打包
-          cd build/ios/iphoneos
-          mkdir -p Payload
-          cp -r Runner.app Payload/
-          zip -qr app.ipa Payload
-          mkdir -p ../ipa
-          mv app.ipa ../ipa/
+          APP_PATH=$(find build -name "Runner.app" -type d | head -1)
+          mkdir -p build/ipa/Payload
+          cp -r "$APP_PATH" build/ipa/Payload/
+          cd build/ipa
+          zip -qr hongguo.ipa Payload
     artifacts:
-      - build/ios/ipa/*.ipa
+      - build/ipa/*.ipa
