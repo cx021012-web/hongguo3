@@ -6,10 +6,12 @@ workflows:
     environment:
       flutter: stable
       xcode: latest
-      scripts:
+    scripts:
       - name: Get Flutter packages
         script: flutter pub get
       - name: Generate iOS project
         script: flutter create --platforms=ios .
       - name: Build IPA
         script: flutter build ipa --release --export-method development
+    artifacts:
+      - build/ios/ipa/*.ipa
