@@ -11,13 +11,14 @@ workflows:
         script: flutter pub get
       - name: Generate iOS project
         script: flutter create --platforms=ios .
-      - name: Build IPA
+      - name: Build unsigned IPA
         script: |
           flutter build ios --release --no-codesign
-          mkdir -p build/ios/ipa
           cd build/ios/iphoneos
           mkdir -p Payload
           cp -r Runner.app Payload/
-          zip -r ../ipa/Runner.ipa Payload
+          zip -qr Runner.ipa Payload
+          mkdir -p ../ipa
+          mv Runner.ipa ../ipa/
     artifacts:
       - build/ios/ipa/*.ipa
