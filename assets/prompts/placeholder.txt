@@ -1,0 +1,3 @@
+# 提示词资产目录
+# 可在此放置更多 .txt 提示词文件供 App 加载
+placeholder.txt

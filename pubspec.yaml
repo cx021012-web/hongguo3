@@ -1,0 +1,32 @@
+name: hongguo_manju_super
+description: 红果漫剧超分辨率优化播放器 - 模块化站源 + 真实Anime4K超分 + 流畅播放
+publish_to: 'none'
+version: 1.1.0+2
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.6
+  dio: ^5.4.0
+  provider: ^6.1.1
+  shared_preferences: ^2.2.2
+  path_provider: ^2.1.2
+  cached_network_image: ^3.3.1
+  # 更流畅播放内核 + 支持着色器超分
+  media_kit: ^1.1.11
+  media_kit_video: ^1.2.5
+  media_kit_libs_video: ^1.0.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/prompts/
+    - assets/shaders/
