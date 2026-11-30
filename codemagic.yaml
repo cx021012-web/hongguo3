@@ -1,27 +1,163 @@
-workflows:
-  ios-workflow:
-    name: iOS Workflow
-    max_build_duration: 60
-    instance_type: mac_mini_m2
-    environment:
-      flutter: stable
-      xcode: latest
-    scripts:
-      - name: Build unsigned IPA
-        script: |
-          set -e
-          flutter pub get
-          flutter create --platforms=ios .
-          cd ios
-          pod install
-          xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Release -sdk iphoneos -derivedDataPath ../build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" PROVISIONING_PROFILE_SPECIFIER="" clean build
-          cd ..
-          APP_PATH=$(find build -name "Runner.app" -type d | head -1)
-          echo "Found app at: $APP_PATH"
-          mkdir -p build/ipa/Payload
-          cp -r "$APP_PATH" build/ipa/Payload/
-          cd build/ipa
-          zip -qr hongguo.ipa Payload
-          ls -lh
-    artifacts:
-      - build/ipa/*.ipa
+import 'dart:io';
+import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:flutter/material.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
+import 'package:provider/provider.dart';
+import '../main.dart';
+import '../services/source_manager.dart';
+
+class PlayerPage extends StatefulWidget {
+  final String title;
+  final String sourceId;
+  final List episodes;
+  final int initialIndex;
+
+  const PlayerPage({
+    super.key,
+    required this.title,
+    required this.sourceId,
+    required this.episodes,
+    this.initialIndex = 0,
+  });
+
+  @override
+  State<PlayerPage> createState() => _PlayerPageState();
+}
+
+class _PlayerPageState extends State<PlayerPage> {
+  late final Player _player;
+  late final VideoController _controller;
+  bool _loading = true;
+  String? _error;
+  int _currentIndex = 0;
+  String? _nextUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialIndex;
+    _player = Player();
+    _controller = VideoController(_player);
+    _initPlayer();
+  }
+
+  Future<void> _initPlayer() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    try {
+      final source = SourceManager.getById(widget.sourceId);
+      if (source == null) throw Exception('站源不存在');
+      final ep = widget.episodes[_currentIndex];
+      final url = await source.getPlayUrl(ep.videoId);
+      if (url == null || url.isEmpty) throw Exception('获取播放地址失败');
+
+      await _applySuperResolution();
+      await _player.open(Media(url));
+      await _player.play();
+
+      _player.stream.position.listen(_onProgress);
+      setState(() => _loading = false);
+      _preloadNext();
+    } catch (e) {
+      setState(() {
+        _loading = false;
+        _error = e.toString();
+      });
+    }
+  }
+
+  Future<void> _applySuperResolution() async {
+    // 临时禁用超分，先保证能成功构建 IPA
+    print('Super resolution temporarily disabled');
+  }
+
+  void _onProgress(Duration pos) {
+    final dur = _player.state.duration;
+    if (dur.inSeconds <= 0) return;
+
+    final appState = Provider.of<AppState>(context, listen: false);
+
+    if (pos >= dur - const Duration(seconds: 1)) {
+      _playNext();
+    }
+
+    if (appState.preloadNext &&
+        pos >= dur - const Duration(seconds: 15) &&
+        _nextUrl == null &&
+        _currentIndex < widget.episodes.length - 1) {
+      _preloadNext();
+    }
+  }
+
+  Future<void> _preloadNext() async {
+    if (_currentIndex >= widget.episodes.length - 1) return;
+    final source = SourceManager.getById(widget.sourceId);
+    if (source == null) return;
+    final nextEp = widget.episodes[_currentIndex + 1];
+    _nextUrl = await source.getPlayUrl(nextEp.videoId);
+  }
+
+  Future<void> _playNext() async {
+    if (_currentIndex >= widget.episodes.length - 1) return;
+    _currentIndex++;
+    _nextUrl = null;
+    await _initPlayer();
+  }
+
+  @override
+  void dispose() {
+    _player.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appState = Provider.of<AppState>(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.title),
+        actions: [
+          Text(
+            appState.superResMode == 0
+                ? '超分:关'
+                : appState.superResMode == 1
+                    ? '超分:效率'
+                    : '超分:质量',
+            style: const TextStyle(fontSize: 14),
+          ),
+          IconButton(icon: const Icon(Icons.skip_next), onPressed: _playNext),
+        ],
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(child: Text(_error!))
+              : Column(
+                  children: [
+                    Expanded(
+                      child: Video(
+                        controller: _controller,
+                        controls: AdaptiveVideoControls,
+                      ),
+                    ),
+                    if (appState.superResMode > 0)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(8),
+                        color: Colors.black87,
+                        child: const Text(
+                          '超分功能临时关闭（构建中），后续版本恢复',
+                          style: TextStyle(fontSize: 12, color: Colors.white70),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                  ],
+                ),
+    );
+  }
+}
