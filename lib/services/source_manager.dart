@@ -20,7 +20,7 @@ class HongguoManjuSource implements VideoSource {
   @override
   String get description => '红果平台漫剧/动画短剧（tab_type=19）';
 
-  static const String baseUrl = 'https://mov.cenguigui.cn/duanju/api.php';
+  static const String baseUrl = 'https://api-v2.cenguigui.cn/api/duanju/api.php';
   final Dio _dio = Dio(BaseOptions(
     connectTimeout: const Duration(seconds: 15),
     receiveTimeout: const Duration(seconds: 30),
