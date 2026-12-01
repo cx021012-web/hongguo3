@@ -21,7 +21,7 @@ workflows:
           cd ..
 
       - name: Build iOS without codesign
-        script: flutter build ios --debug --no-codesign
+        script: flutter build ios --profile --no-codesign
 
       - name: Package as IPA
         script: |
