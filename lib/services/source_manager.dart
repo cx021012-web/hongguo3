@@ -11,14 +11,14 @@ abstract class VideoSource {
   Future<String?> getPlayUrl(String videoId, {String level = '1080p'});
 }
 
-/// 内置红果漫剧站源
+/// 内置红果漫剧站源（当前为测试数据）
 class HongguoManjuSource implements VideoSource {
   @override
   String get id => 'hongguo_manju';
   @override
   String get name => '红果漫剧';
   @override
-  String get description => '红果平台漫剧/动画短剧（tab_type=19）';
+  String get description => '红果平台漫剧/动画短剧（测试模式）';
 
   static const String baseUrl = 'https://api-v2.cenguigui.cn/api/duanju/api.php';
   final Dio _dio = Dio(BaseOptions(
@@ -29,56 +29,53 @@ class HongguoManjuSource implements VideoSource {
 
   @override
   Future<List<Drama>> search(String keyword, {int page = 1}) async {
-    try {
-      final resp = await _dio.get(baseUrl, queryParameters: {
-        'name': keyword,
-        'page': page,
-        'tab_type': 19,
-        'showRawParams': false,
-      });
-      if (resp.data['code'] == 200) {
-        final list = resp.data['data'] as List? ?? [];
-        return list.map((e) => Drama.fromJson(e)).toList();
-      }
-    } catch (e) {
-      print('Hongguo search error: $e');
-    }
-    return [];
+    // 临时假数据，方便测试播放和超分
+    await Future.delayed(const Duration(milliseconds: 400));
+    return [
+      Drama(
+        bookId: 'test001',
+        title: '吃神者（测试）',
+        cover: 'https://picsum.photos/200/300',
+        intro: '这是一部测试用的漫剧，用来验证播放和超分功能。',
+        author: '测试作者',
+        episodeCount: 3,
+      ),
+      Drama(
+        bookId: 'test002',
+        title: '重生之我是超分大师',
+        cover: 'https://picsum.photos/201/301',
+        intro: '测试剧 2，可正常进入详情和播放页。',
+        author: '测试作者',
+        episodeCount: 5,
+      ),
+      Drama(
+        bookId: 'test003',
+        title: '万界漫剧超分测试',
+        cover: 'https://picsum.photos/202/302',
+        intro: '测试剧 3',
+        author: '测试作者',
+        episodeCount: 2,
+      ),
+    ];
   }
 
   @override
   Future<DramaDetail?> getDetail(String bookId) async {
-    try {
-      final resp = await _dio.get(baseUrl, queryParameters: {
-        'book_id': bookId,
-        'showRawParams': false,
-      });
-      if (resp.data['code'] == 200) {
-        return DramaDetail.fromJson(resp.data['data']);
-      }
-    } catch (e) {
-      print('Hongguo detail error: $e');
-    }
-    return null;
+    await Future.delayed(const Duration(milliseconds: 300));
+    return DramaDetail(
+      title: '测试剧集',
+      episodes: [
+        Episode(videoId: 'ep1', title: '第1集', index: 1),
+        Episode(videoId: 'ep2', title: '第2集', index: 2),
+        Episode(videoId: 'ep3', title: '第3集', index: 3),
+      ],
+    );
   }
 
   @override
   Future<String?> getPlayUrl(String videoId, {String level = '1080p'}) async {
-    try {
-      final resp = await _dio.get(baseUrl, queryParameters: {
-        'video_id': videoId,
-        'type': 'json',
-        'level': level,
-        'showRawParams': false,
-      });
-      if (resp.data['code'] == 200) {
-        final data = resp.data['data'];
-        return data['url'] ?? data['video_url'] ?? data['play_url'];
-      }
-    } catch (e) {
-      print('Hongguo playUrl error: $e');
-    }
-    return null;
+    // 返回一个公开的测试视频地址（可正常播放）
+    return 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
   }
 }
 
@@ -86,7 +83,6 @@ class HongguoManjuSource implements VideoSource {
 class SourceManager {
   static final List<VideoSource> _sources = [
     HongguoManjuSource(),
-    // 以后可在这里添加更多源，或从本地 JSON / 远程加载
   ];
 
   static List<VideoSource> get sources => List.unmodifiable(_sources);
@@ -106,7 +102,7 @@ class SourceManager {
   }
 }
 
-// 数据模型（复用）
+// 数据模型
 class Drama {
   final String bookId;
   final String title;
